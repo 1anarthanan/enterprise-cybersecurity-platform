@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block title %}Enterprise Security Platform{% endblock %}
+
+{% block content %}
+<div class="hero-section text-center py-5 mb-5" style="background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); color: white; border-radius: 15px;">
+    <h1 class="display-3"><i class="fas fa-shield-alt"></i> Enterprise Security Platform</h1>
+    <p class="lead">AI-Powered Cybersecurity Operations Center</p>
+    <p class="fs-5">Real-time Threat Detection • SIEM Integration • Incident Response</p>
+    <div class="mt-4">
+        <a href="{{ url_for('login') }}" class="btn btn-light btn-lg me-3">
+            <i class="fas fa-sign-in-alt"></i> Access SOC Dashboard
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="card h-100 border-0 shadow">
+            <div class="card-body text-center">
+                <div class="mb-3">
+                    <i class="fas fa-brain fa-4x text-primary"></i>
+                </div>
+                <h4>AI Threat Detection</h4>
+                <p>Advanced machine learning algorithms detect zero-day attacks, behavioral anomalies, and sophisticated threats in real-time.</p>
+                <ul class="list-unstyled text-start">
+                    <li><i class="fas fa-check text-success"></i> SQL Injection Detection</li>
+                    <li><i class="fas fa-check text-success"></i> XSS Prevention</li>
+                    <li><i class="fas fa-check text-success"></i> Behavioral Analysis</li>
+                    <li><i class="fas fa-check text-success"></i> Zero-day Detection</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card h-100 border-0 shadow">
+            <div class="card-body text-center">
+                <div class="mb-3">
+                    <i class="fas fa-satellite-dish fa-4x text-warning"></i>
+                </div>
+                <h4>SIEM Integration</h4>
+                <p>Seamless integration with enterprise SIEM/SOAR platforms for automated incident response and threat correlation.</p>
+                <ul class="list-unstyled text-start">
+                    <li><i class="fas fa-check text-success"></i> Real-time Alerting</li>
+                    <li><i class="fas fa-check text-success"></i> Automated Response</li>
+                    <li><i class="fas fa-check text-success"></i> Forensic Collection</li>
+                    <li><i class="fas fa-check text-success"></i> Compliance Reporting</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card h-100 border-0 shadow">
+            <div class="card-body text-center">
+                <div class="mb-3">
+                    <i class="fas fa-globe fa-4x text-danger"></i>
+                </div>
+                <h4>Threat Intelligence</h4>
+                <p>Global threat intelligence feeds provide real-time IOC validation and threat attribution capabilities.</p>
+                <ul class="list-unstyled text-start">
+                    <li><i class="fas fa-check text-success"></i> IOC Validation</li>
+                    <li><i class="fas fa-check text-success"></i> IP Reputation</li>
+                    <li><i class="fas fa-check text-success"></i> APT Attribution</li>
+                    <li><i class="fas fa-check text-success"></i> Threat Hunting</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-5">
+    <div class="col-md-6">
+        <div class="card border-0 shadow">
+            <div class="card-header bg-primary text-white">
+                <h5><i class="fas fa-chart-line"></i> Platform Capabilities</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6 mb-3">
+                        <h3 class="text-primary">98.9%</h3>
+                        <small>Detection Accuracy</small>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <h3 class="text-success">&lt; 3s</h3>
+                        <small>Response Time</small>
+                    </div>
+                    <div class="col-6">
+                        <h3 class="text-warning">24/7</h3>
+                        <small>Monitoring</small>
+                    </div>
+                    <div class="col-6">
+                        <h3 class="text-info">2.1%</h3>
+                        <small>False Positives</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card border-0 shadow">
+            <div class="card-header bg-success text-white">
+                <h5><i class="fas fa-users"></i> Enterprise Ready</h5>
+            </div>
+            <div class="card-body">
+                <p><strong>Designed for:</strong></p>
+                <ul>
+                    <li>Corporate Security Operations Centers</li>
+                    <li>Managed Security Service Providers</li>
+                    <li>Government & Critical Infrastructure</li>
+                    <li>Financial Services & Healthcare</li>
+                    <li>Multi-tenant Security Platforms</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-5">
+    <div class="col-md-12">
+        <div class="card border-0 shadow">
+            <div class="card-header bg-dark text-white text-center">
+                <h5><i class="fas fa-lock"></i> Advanced Security Features</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 text-center mb-3">
+                        <i class="fas fa-search fa-2x text-primary mb-2"></i>
+                        <h6>Threat Hunting</h6>
+                        <small>Proactive threat discovery</small>
+                    </div>
+                    <div class="col-md-3 text-center mb-3">
+                        <i class="fas fa-ambulance fa-2x text-danger mb-2"></i>
+                        <h6>Incident Response</h6>
+                        <small>Automated response workflows</small>
+                    </div>
+                    <div class="col-md-3 text-center mb-3">
+                        <i class="fas fa-microscope fa-2x text-warning mb-2"></i>
+                        <h6>Digital Forensics</h6>
+                        <small>Evidence collection & analysis</small>
+                    </div>
+                    <div class="col-md-3 text-center mb-3">
+                        <i class="fas fa-network-wired fa-2x text-success mb-2"></i>
+                        <h6>Network Security</h6>
+                        <small>Real-time traffic analysis</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="text-center mt-5">
+    <div class="alert alert-info">
+        <h5><i class="fas fa-info-circle"></i> Demo Credentials</h5>
+        <p class="mb-0">
+            <strong>SOC Analyst:</strong> soc@company.com / SecureSOC123!<br>
+            <small class="text-muted">Access full enterprise security dashboard with real-time threat monitoring</small>
+        </p>
+    </div>
+</div>
+{% endblock %}

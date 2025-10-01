@@ -1,0 +1,355 @@
+{% extends "base.html" %}
+
+{% block title %}Penetration Testing - Enterprise Security Platform{% endblock %}
+
+{% block content %}
+<h2><i class="fas fa-bug"></i> Penetration Testing Suite</h2>
+
+<div class="alert alert-info">
+    <i class="fas fa-info-circle"></i>
+    <strong>Automated Security Assessment:</strong> Comprehensive vulnerability scanning and penetration testing capabilities.
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-crosshairs"></i> Security Scan Configuration</h5>
+            </div>
+            <div class="card-body">
+                <form id="scanForm">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label class="form-label">Scan Type</label>
+                            <select class="form-select" id="scanType" required>
+                                <option value="">Select Scan Type</option>
+                                <option value="network">Network Vulnerability Scan</option>
+                                <option value="web">Web Application Scan</option>
+                                <option value="wireless">Wireless Security Scan</option>
+                                <option value="social">Social Engineering Test</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Target</label>
+                            <input type="text" class="form-control" id="target" 
+                                   placeholder="IP range (192.168.1.0/24) or URL (https://example.com)" required>
+                        </div>
+                    </div>
+                    
+                    <div class="row mt-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Scan Intensity</label>
+                            <select class="form-select" id="intensity">
+                                <option value="light">Light (Stealth)</option>
+                                <option value="normal" selected>Normal</option>
+                                <option value="aggressive">Aggressive</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Report Format</label>
+                            <select class="form-select" id="reportFormat">
+                                <option value="executive">Executive Summary</option>
+                                <option value="technical" selected>Technical Report</option>
+                                <option value="compliance">Compliance Report</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-danger mt-3">
+                        <i class="fas fa-play"></i> Start Penetration Test
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-bar"></i> Scan Results</h5>
+            </div>
+            <div class="card-body">
+                <div id="scanResults">
+                    <p class="text-muted">Configure and start a penetration test to see results</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-rocket"></i> Quick Scans</h5>
+            </div>
+            <div class="card-body">
+                <button onclick="quickScan('network', '192.168.1.0/24')" class="btn btn-outline-primary w-100 mb-2">
+                    <i class="fas fa-network-wired"></i> Network Scan
+                </button>
+                <button onclick="quickScan('web', 'http://localhost:5004')" class="btn btn-outline-success w-100 mb-2">
+                    <i class="fas fa-globe"></i> Web App Scan
+                </button>
+                <button onclick="quickScan('network', '10.0.0.0/24')" class="btn btn-outline-warning w-100 mb-2">
+                    <i class="fas fa-wifi"></i> Wireless Scan
+                </button>
+                <button onclick="simulateAdvancedAttack()" class="btn btn-outline-danger w-100">
+                    <i class="fas fa-skull-crossbones"></i> Advanced Attack
+                </button>
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5><i class="fas fa-shield-alt"></i> Vulnerability Stats</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="vulnChart"></canvas>
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5><i class="fas fa-exclamation-triangle"></i> Common Vulnerabilities</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>SQL Injection</span>
+                        <span class="badge bg-danger">Critical</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>XSS</span>
+                        <span class="badge bg-warning">Medium</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Weak Passwords</span>
+                        <span class="badge bg-danger">High</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Missing Patches</span>
+                        <span class="badge bg-danger">Critical</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('scanForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const scanData = {
+        type: document.getElementById('scanType').value,
+        target: document.getElementById('target').value,
+        intensity: document.getElementById('intensity').value,
+        report_format: document.getElementById('reportFormat').value
+    };
+    
+    startPenetrationTest(scanData);
+});
+
+function startPenetrationTest(scanData) {
+    document.getElementById('scanResults').innerHTML = `
+        <div class="text-center">
+            <div class="spinner-border text-danger" role="status"></div>
+            <p class="mt-2">Running ${scanData.type} scan on ${scanData.target}...</p>
+            <div class="progress mt-3">
+                <div class="progress-bar progress-bar-striped progress-bar-animated bg-danger" 
+                     style="width: 0%" id="scanProgress"></div>
+            </div>
+        </div>
+    `;
+    
+    // Simulate scan progress
+    let progress = 0;
+    const progressInterval = setInterval(() => {
+        progress += Math.random() * 20;
+        if (progress >= 100) {
+            progress = 100;
+            clearInterval(progressInterval);
+            
+            // Start actual scan
+            fetch('/api/penetration-scan', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(scanData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                displayScanResults(data);
+            })
+            .catch(error => {
+                document.getElementById('scanResults').innerHTML = 
+                    '<div class="alert alert-danger">Scan failed: ' + error.message + '</div>';
+            });
+        }
+        
+        document.getElementById('scanProgress').style.width = progress + '%';
+    }, 500);
+}
+
+function quickScan(type, target) {
+    startPenetrationTest({
+        type: type,
+        target: target,
+        intensity: 'normal',
+        report_format: 'technical'
+    });
+}
+
+function simulateAdvancedAttack() {
+    document.getElementById('scanResults').innerHTML = `
+        <div class="alert alert-warning">
+            <h5><i class="fas fa-skull-crossbones"></i> Advanced Persistent Threat (APT) Simulation</h5>
+            <p>Simulating multi-stage attack scenario...</p>
+        </div>
+        <div class="timeline">
+            <div class="timeline-item">
+                <span class="badge bg-info">Stage 1</span> Reconnaissance & Footprinting
+            </div>
+            <div class="timeline-item">
+                <span class="badge bg-warning">Stage 2</span> Initial Compromise
+            </div>
+            <div class="timeline-item">
+                <span class="badge bg-danger">Stage 3</span> Privilege Escalation
+            </div>
+            <div class="timeline-item">
+                <span class="badge bg-dark">Stage 4</span> Lateral Movement
+            </div>
+        </div>
+    `;
+    
+    setTimeout(() => {
+        quickScan('network', '192.168.1.0/24');
+    }, 3000);
+}
+
+function displayScanResults(data) {
+    const results = data.scan_results;
+    const execReport = data.executive_report;
+    
+    let html = `
+        <div class="row">
+            <div class="col-md-6">
+                <h6><i class="fas fa-bug"></i> Vulnerabilities Found</h6>
+                <div class="mb-3">
+                    <span class="badge bg-danger me-2">${execReport.executive_summary.critical_vulnerabilities} Critical</span>
+                    <span class="badge bg-warning me-2">${execReport.executive_summary.high_vulnerabilities} High</span>
+                    <span class="badge bg-info">${execReport.executive_summary.total_vulnerabilities} Total</span>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <h6><i class="fas fa-chart-line"></i> Risk Assessment</h6>
+                <div class="progress mb-3">
+                    <div class="progress-bar bg-danger" style="width: ${execReport.executive_summary.overall_risk_score * 10}%">
+                        Risk Score: ${execReport.executive_summary.overall_risk_score}/10
+                    </div>
+                </div>
+                <p><strong>Security Posture:</strong> ${execReport.executive_summary.security_posture}</p>
+            </div>
+        </div>
+        
+        <hr>
+        
+        <h6><i class="fas fa-list"></i> Detailed Findings</h6>
+    `;
+    
+    if (results.vulnerabilities && results.vulnerabilities.length > 0) {
+        results.vulnerabilities.forEach(vuln => {
+            const severityColor = {
+                'Critical': 'danger',
+                'High': 'warning', 
+                'Medium': 'info',
+                'Low': 'secondary'
+            }[vuln.severity] || 'secondary';
+            
+            html += `
+                <div class="card mb-2 border-${severityColor}">
+                    <div class="card-header bg-${severityColor} text-white">
+                        <h6 class="mb-0">${vuln.name} (${vuln.id})</h6>
+                        <small>CVSS Score: ${vuln.cvss} | ${vuln.severity} Severity</small>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>Location:</strong> ${vuln.host || vuln.url || 'N/A'}</p>
+                        ${vuln.payload ? `<p><strong>Payload:</strong> <code>${vuln.payload}</code></p>` : ''}
+                        ${vuln.proof_of_concept ? `<p><strong>PoC:</strong> <code>${vuln.proof_of_concept}</code></p>` : ''}
+                        <p><strong>Remediation:</strong> ${vuln.remediation}</p>
+                    </div>
+                </div>
+            `;
+        });
+    } else {
+        html += '<div class="alert alert-success">✅ No vulnerabilities found</div>';
+    }
+    
+    html += `
+        <hr>
+        <h6><i class="fas fa-lightbulb"></i> Executive Recommendations</h6>
+        <ul>
+            ${execReport.immediate_actions.map(action => `<li class="text-danger"><strong>Immediate:</strong> ${action}</li>`).join('')}
+            ${execReport.long_term_strategy.map(strategy => `<li class="text-info"><strong>Long-term:</strong> ${strategy}</li>`).join('')}
+        </ul>
+        
+        <div class="mt-3">
+            <button class="btn btn-success me-2" onclick="generateReport()">
+                <i class="fas fa-file-pdf"></i> Generate PDF Report
+            </button>
+            <button class="btn btn-primary me-2" onclick="exportResults()">
+                <i class="fas fa-download"></i> Export Results
+            </button>
+            <button class="btn btn-warning" onclick="scheduleRetest()">
+                <i class="fas fa-calendar"></i> Schedule Retest
+            </button>
+        </div>
+    `;
+    
+    document.getElementById('scanResults').innerHTML = html;
+}
+
+function generateReport() {
+    alert('PDF report generated and sent to security team');
+}
+
+function exportResults() {
+    alert('Scan results exported to CSV format');
+}
+
+function scheduleRetest() {
+    alert('Retest scheduled for next week');
+}
+
+// Vulnerability distribution chart
+const vulnCtx = document.getElementById('vulnChart');
+if (vulnCtx) {
+    new Chart(vulnCtx, {
+        type: 'pie',
+        data: {
+            labels: ['Critical', 'High', 'Medium', 'Low'],
+            datasets: [{
+                data: [15, 25, 35, 25],
+                backgroundColor: ['#dc3545', '#fd7e14', '#ffc107', '#6c757d']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+}
+</script>
+
+<style>
+.timeline {
+    padding: 20px 0;
+}
+
+.timeline-item {
+    padding: 10px 0;
+    border-left: 3px solid #dee2e6;
+    padding-left: 20px;
+    margin-bottom: 10px;
+}
+
+.progress {
+    height: 25px;
+}
+</style>
+{% endblock %}

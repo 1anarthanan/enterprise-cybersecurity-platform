@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}Threat Hunting - Enterprise Security Platform{% endblock %}
+
+{% block content %}
+<h2><i class="fas fa-search"></i> Threat Hunting Console</h2>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5>Hunt Query Interface</h5>
+            </div>
+            <div class="card-body">
+                <form id="huntForm">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label class="form-label">IP Address</label>
+                            <input type="text" class="form-control" id="ipAddress" placeholder="192.168.1.100">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Domain</label>
+                            <input type="text" class="form-control" id="domain" placeholder="suspicious.com">
+                        </div>
+                    </div>
+                    <div class="row mt-3">
+                        <div class="col-md-12">
+                            <label class="form-label">Search Patterns</label>
+                            <textarea class="form-control" id="patterns" rows="3" placeholder="Enter suspicious patterns, URLs, or payloads"></textarea>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary mt-3">
+                        <i class="fas fa-search"></i> Hunt Threats
+                    </button>
+                </form>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5>Hunt Results</h5>
+            </div>
+            <div class="card-body">
+                <div id="huntResults">
+                    <p class="text-muted">Enter search criteria and click "Hunt Threats" to begin</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5>Quick Hunts</h5>
+            </div>
+            <div class="card-body">
+                <button onclick="quickHunt('tor_nodes')" class="btn btn-outline-warning w-100 mb-2">
+                    Hunt Tor Nodes
+                </button>
+                <button onclick="quickHunt('malware_ips')" class="btn btn-outline-danger w-100 mb-2">
+                    Hunt Malware IPs
+                </button>
+                <button onclick="quickHunt('sql_injection')" class="btn btn-outline-info w-100 mb-2">
+                    Hunt SQL Injection
+                </button>
+                <button onclick="quickHunt('xss_attempts')" class="btn btn-outline-primary w-100">
+                    Hunt XSS Attempts
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('huntForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const query = {
+        ip_address: document.getElementById('ipAddress').value,
+        domain: document.getElementById('domain').value,
+        search_patterns: document.getElementById('patterns').value
+    };
+    
+    document.getElementById('huntResults').innerHTML = '<div class="spinner-border"></div> Hunting threats...';
+    
+    fetch('/api/hunt-threats', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(query)
+    })
+    .then(response => response.json())
+    .then(data => {
+        displayHuntResults(data);
+    })
+    .catch(error => {
+        document.getElementById('huntResults').innerHTML = '<div class="alert alert-danger">Hunt failed</div>';
+    });
+});
+
+function displayHuntResults(data) {
+    let html = '<h6>Hunt Results:</h6>';
+    
+    if (data.indicators_found && data.indicators_found.length > 0) {
+        html += '<div class="alert alert-warning"><strong>Indicators Found:</strong></div>';
+        data.indicators_found.forEach(indicator => {
+            html += `<div class="card mb-2">
+                <div class="card-body">
+                    <h6>${indicator.ip_address}</h6>
+                    <p>Risk: ${indicator.risk_assessment}</p>
+                    <p>Location: ${indicator.reputation_summary.location.city}, ${indicator.reputation_summary.location.country}</p>
+                </div>
+            </div>`;
+        });
+    }
+    
+    if (data.suspicious_patterns && data.suspicious_patterns.length > 0) {
+        html += '<div class="alert alert-danger"><strong>Suspicious Patterns:</strong></div>';
+        data.suspicious_patterns.forEach(pattern => {
+            html += `<div class="badge bg-danger me-2">${pattern.type}</div>`;
+        });
+    }
+    
+    if (data.indicators_found.length === 0 && data.suspicious_patterns.length === 0) {
+        html += '<div class="alert alert-success">No threats found</div>';
+    }
+    
+    document.getElementById('huntResults').innerHTML = html;
+}
+
+function quickHunt(huntType) {
+    const queries = {
+        'tor_nodes': { search_patterns: 'tor exit node' },
+        'malware_ips': { search_patterns: 'malware c2' },
+        'sql_injection': { search_patterns: "' OR 1=1 --" },
+        'xss_attempts': { search_patterns: '<script>alert' }
+    };
+    
+    const query = queries[huntType];
+    
+    fetch('/api/hunt-threats', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(query)
+    })
+    .then(response => response.json())
+    .then(data => {
+        displayHuntResults(data);
+    });
+}
+</script>
+{% endblock %}

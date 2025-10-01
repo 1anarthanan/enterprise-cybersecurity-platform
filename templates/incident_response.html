@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+
+{% block title %}Incident Response - Enterprise Security Platform{% endblock %}
+
+{% block content %}
+<h2><i class="fas fa-ambulance"></i> Incident Response Center</h2>
+
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-danger text-white">
+            <div class="card-body text-center">
+                <h3>{{ incidents|selectattr('status', 'equalto', 'OPEN')|list|length }}</h3>
+                <p>Open Incidents</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body text-center">
+                <h3>{{ incidents|selectattr('severity', 'equalto', 'CRITICAL')|list|length }}</h3>
+                <p>Critical</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body text-center">
+                <h3>{{ incidents|selectattr('status', 'equalto', 'IN_PROGRESS')|list|length }}</h3>
+                <p>In Progress</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body text-center">
+                <h3>{{ incidents|selectattr('status', 'equalto', 'RESOLVED')|list|length }}</h3>
+                <p>Resolved</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h5>Active Security Incidents</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Incident ID</th>
+                        <th>Source IP</th>
+                        <th>Threat Type</th>
+                        <th>Severity</th>
+                        <th>Risk Score</th>
+                        <th>Status</th>
+                        <th>Analyst</th>
+                        <th>Detection Time</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for incident in incidents %}
+                    <tr>
+                        <td><code>{{ incident.incident_id }}</code></td>
+                        <td>{{ incident.source_ip }}</td>
+                        <td>{{ incident.threat_type }}</td>
+                        <td>
+                            <span class="badge bg-{% if incident.severity == 'CRITICAL' %}danger{% elif incident.severity == 'HIGH' %}warning{% else %}info{% endif %}">
+                                {{ incident.severity }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="progress" style="width: 60px;">
+                                <div class="progress-bar bg-{% if incident.risk_score >= 80 %}danger{% elif incident.risk_score >= 60 %}warning{% else %}info{% endif %}" 
+                                     style="width: {{ incident.risk_score }}%">{{ incident.risk_score }}</div>
+                            </div>
+                        </td>
+                        <td>
+                            <select class="form-select form-select-sm" onchange="updateStatus('{{ incident.incident_id }}', this.value)">
+                                <option value="OPEN" {% if incident.status == 'OPEN' %}selected{% endif %}>Open</option>
+                                <option value="IN_PROGRESS" {% if incident.status == 'IN_PROGRESS' %}selected{% endif %}>In Progress</option>
+                                <option value="RESOLVED" {% if incident.status == 'RESOLVED' %}selected{% endif %}>Resolved</option>
+                            </select>
+                        </td>
+                        <td>
+                            <input type="text" class="form-control form-control-sm" 
+                                   value="{{ incident.analyst_assigned or '' }}" 
+                                   onchange="assignAnalyst('{{ incident.incident_id }}', this.value)"
+                                   placeholder="Assign analyst">
+                        </td>
+                        <td>{{ incident.detection_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            <button onclick="viewDetails('{{ incident.incident_id }}')" class="btn btn-sm btn-primary">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                            <button onclick="takeAction('{{ incident.incident_id }}')" class="btn btn-sm btn-warning">
+                                <i class="fas fa-bolt"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Incident Details Modal -->
+<div class="modal fade" id="incidentModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Incident Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="incidentDetails">
+                <!-- Details will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary">Generate Report</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function updateStatus(incidentId, status) {
+    fetch(`/api/update-incident/${incidentId}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: status })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'updated') {
+            showAlert('Incident status updated successfully', 'success');
+        }
+    });
+}
+
+function assignAnalyst(incidentId, analyst) {
+    fetch(`/api/update-incident/${incidentId}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ analyst: analyst })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'updated') {
+            showAlert('Analyst assigned successfully', 'success');
+        }
+    });
+}
+
+function viewDetails(incidentId) {
+    document.getElementById('incidentDetails').innerHTML = `
+        <div class="row">
+            <div class="col-md-6">
+                <h6>Incident Information</h6>
+                <p><strong>ID:</strong> ${incidentId}</p>
+                <p><strong>Detection Time:</strong> ${new Date().toLocaleString()}</p>
+                <p><strong>Status:</strong> <span class="badge bg-warning">OPEN</span></p>
+            </div>
+            <div class="col-md-6">
+                <h6>Threat Analysis</h6>
+                <p><strong>Type:</strong> SQL Injection</p>
+                <p><strong>Risk Score:</strong> 85/100</p>
+                <p><strong>Confidence:</strong> 95%</p>
+            </div>
+        </div>
+        <hr>
+        <h6>Forensic Data</h6>
+        <pre class="bg-light p-3">
+Source IP: 192.168.1.100
+User Agent: Mozilla/5.0 (Attack Tool)
+Payload: ' OR 1=1 --
+URL: /login
+Geolocation: Unknown City, Unknown Country
+        </pre>
+        <h6>Recommended Actions</h6>
+        <ul>
+            <li>Block source IP immediately</li>
+            <li>Review and sanitize database queries</li>
+            <li>Check for data exfiltration</li>
+            <li>Update WAF rules</li>
+        </ul>
+    `;
+    
+    new bootstrap.Modal(document.getElementById('incidentModal')).show();
+}
+
+function takeAction(incidentId) {
+    const actions = [
+        'Block IP at firewall',
+        'Isolate affected system',
+        'Collect forensic evidence',
+        'Notify security team',
+        'Update threat intelligence'
+    ];
+    
+    const action = prompt('Select action:\n' + actions.map((a, i) => `${i+1}. ${a}`).join('\n'));
+    
+    if (action) {
+        fetch(`/api/update-incident/${incidentId}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ actions: actions[parseInt(action)-1] })
+        })
+        .then(response => response.json())
+        .then(data => {
+            showAlert('Action recorded successfully', 'success');
+        });
+    }
+}
+
+function showAlert(message, type) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    document.body.prepend(alertDiv);
+    
+    setTimeout(() => alertDiv.remove(), 3000);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block title %}Network Scanner - Web Traffic Analyzer{% endblock %}
+
+{% block content %}
+<h2><i class="fas fa-network-wired"></i> Network Device Scanner</h2>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5>Connected Devices</h5>
+                <button onclick="refreshScan()" class="btn btn-sm btn-primary float-end">
+                    <i class="fas fa-sync"></i> Refresh Scan
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>IP Address</th>
+                                <th>Hostname</th>
+                                <th>Device Type</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for device in devices %}
+                            <tr>
+                                <td>{{ device.ip_address }}</td>
+                                <td>{{ device.hostname or 'Unknown' }}</td>
+                                <td>{{ device.device_type }}</td>
+                                <td>
+                                    {% if device.is_trusted %}
+                                        <span class="badge bg-success">Trusted</span>
+                                    {% else %}
+                                        <span class="badge bg-warning">Untrusted</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <button onclick="scanDevice('{{ device.ip_address }}')" class="btn btn-sm btn-info">
+                                        <i class="fas fa-search"></i> Scan
+                                    </button>
+                                    <button onclick="blockDevice('{{ device.ip_address }}')" class="btn btn-sm btn-danger">
+                                        <i class="fas fa-ban"></i> Block
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5>Scan Results</h5>
+            </div>
+            <div class="card-body">
+                <div id="scanResults">
+                    <p class="text-muted">Select a device to scan</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5>Network Statistics</h5>
+            </div>
+            <div class="card-body">
+                <p><strong>Total Devices:</strong> {{ devices|length }}</p>
+                <p><strong>Trusted:</strong> {{ devices|selectattr('is_trusted')|list|length }}</p>
+                <p><strong>Untrusted:</strong> {{ devices|rejectattr('is_trusted')|list|length }}</p>
+                <canvas id="deviceChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function scanDevice(ip) {
+    document.getElementById('scanResults').innerHTML = '<div class="spinner-border spinner-border-sm"></div> Scanning...';
+    
+    fetch(`/api/scan-device/${ip}`)
+        .then(response => response.json())
+        .then(data => {
+            let html = `<h6>Scan Results for ${ip}</h6>`;
+            
+            if (data.ports && Object.keys(data.ports).length > 0) {
+                html += '<h6>Open Ports:</h6><ul>';
+                for (let port in data.ports) {
+                    html += `<li>Port ${port}: ${data.ports[port].state}</li>`;
+                }
+                html += '</ul>';
+            }
+            
+            if (data.proxy_indicators && data.proxy_indicators.length > 0) {
+                html += '<h6 class="text-warning">Proxy/VPN Detected:</h6><ul>';
+                data.proxy_indicators.forEach(indicator => {
+                    html += `<li class="text-warning">${indicator}</li>`;
+                });
+                html += '</ul>';
+            }
+            
+            document.getElementById('scanResults').innerHTML = html;
+        })
+        .catch(error => {
+            document.getElementById('scanResults').innerHTML = '<div class="alert alert-danger">Scan failed</div>';
+        });
+}
+
+function blockDevice(ip) {
+    if (confirm(`Block device ${ip}?`)) {
+        alert(`Device ${ip} has been blocked`);
+    }
+}
+
+function refreshScan() {
+    location.reload();
+}
+
+// Device distribution chart
+const deviceCtx = document.getElementById('deviceChart');
+if (deviceCtx) {
+    new Chart(deviceCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Trusted', 'Untrusted'],
+            datasets: [{
+                data: [{{ devices|selectattr('is_trusted')|list|length }}, {{ devices|rejectattr('is_trusted')|list|length }}],
+                backgroundColor: ['#28a745', '#ffc107']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+}
+</script>
+{% endblock %}

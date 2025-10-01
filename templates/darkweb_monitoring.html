@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+
+{% block title %}Dark Web Monitoring - Enterprise Security Platform{% endblock %}
+
+{% block content %}
+<h2><i class="fas fa-user-secret"></i> Dark Web Monitoring</h2>
+
+<div class="alert alert-warning">
+    <i class="fas fa-exclamation-triangle"></i>
+    <strong>Real-time Dark Web Surveillance:</strong> Monitor when your sensitive data appears on dark web marketplaces, forums, and paste sites.
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body text-center">
+                <h3>{{ stats.total_assets }}</h3>
+                <p>Monitored Assets</p>
+                <i class="fas fa-shield-alt fa-2x"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-danger text-white">
+            <div class="card-body text-center">
+                <h3>{{ stats.total_alerts }}</h3>
+                <p>Dark Web Alerts</p>
+                <i class="fas fa-exclamation-circle fa-2x"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body text-center">
+                <h3>{{ stats.coverage }}</h3>
+                <p>Coverage</p>
+                <i class="fas fa-search fa-2x"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body text-center">
+                <h3>{{ stats.recent_scans }}</h3>
+                <p>Recent Scans</p>
+                <i class="fas fa-clock fa-2x"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-plus"></i> Add Monitored Asset</h5>
+            </div>
+            <div class="card-body">
+                <form id="assetForm">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <label class="form-label">Asset Type</label>
+                            <select class="form-select" id="assetType" required>
+                                <option value="">Select Type</option>
+                                <option value="email">Email Address</option>
+                                <option value="domain">Domain</option>
+                                <option value="ip_address">IP Address</option>
+                                <option value="credit_card">Credit Card</option>
+                                <option value="ssn">Social Security Number</option>
+                                <option value="phone">Phone Number</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Asset Value</label>
+                            <input type="text" class="form-control" id="assetValue" placeholder="Enter asset value" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Organization</label>
+                            <input type="text" class="form-control" id="organization" placeholder="Company name" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary mt-3">
+                        <i class="fas fa-plus"></i> Add to Monitoring
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header d-flex justify-content-between">
+                <h5><i class="fas fa-search"></i> Dark Web Scan Results</h5>
+                <button onclick="scanDarkWeb()" class="btn btn-warning btn-sm">
+                    <i class="fas fa-search"></i> Scan Now
+                </button>
+            </div>
+            <div class="card-body">
+                <div id="scanResults">
+                    <p class="text-muted">Click "Scan Now" to search for your assets on the dark web</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-info-circle"></i> Dark Web Sources</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span><i class="fas fa-store"></i> Tor Marketplaces</span>
+                        <span class="badge bg-success">Active</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span><i class="fas fa-comments"></i> Hacker Forums</span>
+                        <span class="badge bg-success">Active</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span><i class="fas fa-file-alt"></i> Paste Sites</span>
+                        <span class="badge bg-success">Active</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span><i class="fas fa-paper-plane"></i> Telegram Channels</span>
+                        <span class="badge bg-success">Active</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-pie"></i> Threat Categories</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="threatChart"></canvas>
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5><i class="fas fa-lightbulb"></i> Security Tips</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled">
+                    <li><i class="fas fa-check text-success"></i> Monitor corporate emails</li>
+                    <li><i class="fas fa-check text-success"></i> Track domain mentions</li>
+                    <li><i class="fas fa-check text-success"></i> Watch for data breaches</li>
+                    <li><i class="fas fa-check text-success"></i> Set up real-time alerts</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('assetForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const assetData = {
+        type: document.getElementById('assetType').value,
+        value: document.getElementById('assetValue').value,
+        organization: document.getElementById('organization').value
+    };
+    
+    fetch('/api/add-monitored-asset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(assetData)
+    })
+    .then(response => response.json())
+    .then(data => {
+        alert(`Asset added successfully! ID: ${data.asset_id}`);
+        document.getElementById('assetForm').reset();
+    })
+    .catch(error => {
+        alert('Error adding asset: ' + error.message);
+    });
+});
+
+function scanDarkWeb() {
+    document.getElementById('scanResults').innerHTML = '<div class="spinner-border"></div> Scanning dark web sources...';
+    
+    fetch('/api/scan-dark-web', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+    })
+    .then(response => response.json())
+    .then(data => {
+        displayScanResults(data.findings);
+    })
+    .catch(error => {
+        document.getElementById('scanResults').innerHTML = '<div class="alert alert-danger">Scan failed</div>';
+    });
+}
+
+function displayScanResults(findings) {
+    let html = '<h6>Dark Web Scan Results:</h6>';
+    
+    if (findings && findings.length > 0) {
+        html += '<div class="alert alert-danger"><strong>⚠️ THREATS FOUND ON DARK WEB!</strong></div>';
+        
+        findings.forEach(finding => {
+            const severityColor = {
+                'low': 'info',
+                'medium': 'warning',
+                'high': 'danger',
+                'critical': 'danger'
+            }[finding.severity] || 'secondary';
+            
+            html += `
+                <div class="card mb-3 border-${severityColor}">
+                    <div class="card-header bg-${severityColor} text-white">
+                        <h6 class="mb-0">${finding.title}</h6>
+                        <small>Confidence: ${finding.confidence}% | Source: ${finding.source}</small>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>Asset:</strong> ${finding.asset_value} (${finding.asset_type})</p>
+                        <p><strong>Description:</strong> ${finding.description}</p>
+                        <p><strong>Threat Actor:</strong> ${finding.threat_actor.name} (${finding.threat_actor.type})</p>
+                        <p><strong>Discovered:</strong> ${new Date(finding.discovered_date).toLocaleString()}</p>
+                        
+                        <h6>Recommended Actions:</h6>
+                        <ul>
+                            ${finding.recommended_actions.map(action => `<li>${action}</li>`).join('')}
+                        </ul>
+                        
+                        <button class="btn btn-danger btn-sm" onclick="takeImmediateAction('${finding.id}')">
+                            <i class="fas fa-bolt"></i> Take Action
+                        </button>
+                    </div>
+                </div>
+            `;
+        });
+    } else {
+        html += '<div class="alert alert-success">✅ No threats found on dark web sources</div>';
+    }
+    
+    document.getElementById('scanResults').innerHTML = html;
+}
+
+function takeImmediateAction(findingId) {
+    const actions = [
+        'Block compromised accounts',
+        'Reset passwords immediately',
+        'Notify affected users',
+        'Contact law enforcement',
+        'Activate incident response'
+    ];
+    
+    const action = prompt('Select immediate action:\n' + actions.map((a, i) => `${i+1}. ${a}`).join('\n'));
+    
+    if (action) {
+        alert(`Action "${actions[parseInt(action)-1]}" has been initiated for finding ${findingId}`);
+    }
+}
+
+// Threat distribution chart
+const threatCtx = document.getElementById('threatChart');
+if (threatCtx) {
+    new Chart(threatCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Credentials', 'Financial', 'Personal', 'Corporate'],
+            datasets: [{
+                data: [35, 25, 20, 20],
+                backgroundColor: ['#dc3545', '#fd7e14', '#ffc107', '#6f42c1']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+}
+</script>
+{% endblock %}

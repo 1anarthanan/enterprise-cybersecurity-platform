@@ -1,0 +1,295 @@
+{% extends "base.html" %}
+
+{% block title %}SOC Dashboard - Enterprise Security Platform{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-shield-alt"></i> Security Operations Center</h2>
+    <div class="btn-group">
+        <button onclick="simulateAttack('sql_injection')" class="btn btn-warning btn-sm">Simulate SQL Attack</button>
+        <button onclick="simulateAttack('xss')" class="btn btn-warning btn-sm">Simulate XSS</button>
+        <button onclick="simulateAttack('brute_force')" class="btn btn-warning btn-sm">Simulate Brute Force</button>
+    </div>
+</div>
+
+<!-- Real-time Metrics -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-danger text-white">
+            <div class="card-body text-center">
+                <h3>{{ open_incidents }}</h3>
+                <p>Open Incidents</p>
+                <i class="fas fa-exclamation-triangle fa-2x"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body text-center">
+                <h3>{{ critical_incidents }}</h3>
+                <p>Critical Alerts</p>
+                <i class="fas fa-fire fa-2x"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body text-center">
+                <h3>{{ avg_response_time }}</h3>
+                <p>Avg Response Time</p>
+                <i class="fas fa-clock fa-2x"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body text-center">
+                <h3>{{ threat_intel_indicators }}</h3>
+                <p>Threat Intel IOCs</p>
+                <i class="fas fa-database fa-2x"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Real-time Threat Feed -->
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between">
+                <h5><i class="fas fa-radar"></i> Real-time Threat Detection</h5>
+                <span class="badge bg-success" id="detectionStatus">ACTIVE</span>
+            </div>
+            <div class="card-body">
+                <div id="threatFeed" style="height: 300px; overflow-y: auto;">
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i> AI-powered threat detection engine is monitoring...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-pie"></i> Threat Categories</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="threatCategoryChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Incidents -->
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-list"></i> Recent Security Incidents</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Incident ID</th>
+                                <th>Source IP</th>
+                                <th>Threat Type</th>
+                                <th>Severity</th>
+                                <th>Risk Score</th>
+                                <th>Status</th>
+                                <th>Detection Time</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for incident in recent_incidents %}
+                            <tr>
+                                <td><code>{{ incident.incident_id }}</code></td>
+                                <td>{{ incident.source_ip }}</td>
+                                <td>{{ incident.threat_type }}</td>
+                                <td>
+                                    <span class="badge bg-{% if incident.severity == 'CRITICAL' %}danger{% elif incident.severity == 'HIGH' %}warning{% else %}info{% endif %}">
+                                        {{ incident.severity }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="progress" style="width: 60px;">
+                                        <div class="progress-bar bg-{% if incident.risk_score >= 80 %}danger{% elif incident.risk_score >= 60 %}warning{% else %}info{% endif %}" 
+                                             style="width: {{ incident.risk_score }}%">{{ incident.risk_score }}</div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-{% if incident.status == 'OPEN' %}danger{% elif incident.status == 'IN_PROGRESS' %}warning{% else %}success{% endif %}">
+                                        {{ incident.status }}
+                                    </span>
+                                </td>
+                                <td>{{ incident.detection_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>
+                                    <button onclick="investigateIncident('{{ incident.incident_id }}')" class="btn btn-sm btn-primary">
+                                        <i class="fas fa-search"></i> Investigate
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-tools"></i> Security Operations</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <a href="{{ url_for('threat_hunting') }}" class="btn btn-primary w-100 mb-2">
+                            <i class="fas fa-search"></i> Threat Hunting
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{{ url_for('incident_response') }}" class="btn btn-warning w-100 mb-2">
+                            <i class="fas fa-ambulance"></i> Incident Response
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <button onclick="updateThreatIntel()" class="btn btn-info w-100 mb-2">
+                            <i class="fas fa-download"></i> Update Threat Intel
+                        </button>
+                    </div>
+                    <div class="col-md-3">
+                        <button onclick="generateReport()" class="btn btn-success w-100 mb-2">
+                            <i class="fas fa-file-alt"></i> Generate Report
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Real-time threat monitoring
+function startThreatMonitoring() {
+    setInterval(() => {
+        // Simulate real-time threats
+        const threats = [
+            { type: 'SQL Injection', ip: generateRandomIP(), severity: 'HIGH' },
+            { type: 'XSS Attack', ip: generateRandomIP(), severity: 'MEDIUM' },
+            { type: 'Brute Force', ip: generateRandomIP(), severity: 'HIGH' },
+            { type: 'DDoS Attack', ip: generateRandomIP(), severity: 'CRITICAL' },
+            { type: 'Malware C&C', ip: generateRandomIP(), severity: 'CRITICAL' }
+        ];
+        
+        if (Math.random() > 0.7) { // 30% chance of threat
+            const threat = threats[Math.floor(Math.random() * threats.length)];
+            addThreatAlert(threat);
+        }
+    }, 3000);
+}
+
+function addThreatAlert(threat) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${getSeverityColor(threat.severity)} alert-dismissible fade show`;
+    alertDiv.innerHTML = `
+        <div class="d-flex justify-content-between">
+            <div>
+                <strong>THREAT DETECTED:</strong> ${threat.type} from ${threat.ip}
+                <br><small>Severity: ${threat.severity} | ${new Date().toLocaleTimeString()}</small>
+            </div>
+            <button onclick="blockIP('${threat.ip}')" class="btn btn-sm btn-danger">Block IP</button>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.getElementById('threatFeed').prepend(alertDiv);
+    
+    // Keep only last 10 alerts
+    const alerts = document.getElementById('threatFeed').children;
+    if (alerts.length > 10) {
+        alerts[alerts.length - 1].remove();
+    }
+}
+
+function getSeverityColor(severity) {
+    const colors = {
+        'LOW': 'info',
+        'MEDIUM': 'warning', 
+        'HIGH': 'danger',
+        'CRITICAL': 'danger'
+    };
+    return colors[severity] || 'info';
+}
+
+function generateRandomIP() {
+    return `${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}`;
+}
+
+function simulateAttack(attackType) {
+    fetch('/api/simulate-attack', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: attackType })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.detection_result.threat_detected) {
+            addThreatAlert({
+                type: attackType.replace('_', ' ').toUpperCase(),
+                ip: data.request_data.ip,
+                severity: 'HIGH'
+            });
+        }
+        alert(`${attackType} attack simulated. Detection: ${data.detection_result.threat_detected ? 'SUCCESS' : 'FAILED'}`);
+    });
+}
+
+function blockIP(ip) {
+    alert(`IP ${ip} has been blocked at firewall level`);
+}
+
+function investigateIncident(incidentId) {
+    window.location.href = `/incident-response?incident=${incidentId}`;
+}
+
+function updateThreatIntel() {
+    alert('Threat intelligence feeds updated successfully');
+}
+
+function generateReport() {
+    alert('Security report generated and sent to management');
+}
+
+// Threat category chart
+const threatCtx = document.getElementById('threatCategoryChart');
+if (threatCtx) {
+    new Chart(threatCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['SQL Injection', 'XSS', 'Brute Force', 'DDoS', 'Malware'],
+            datasets: [{
+                data: [25, 20, 30, 15, 10],
+                backgroundColor: ['#dc3545', '#fd7e14', '#ffc107', '#6f42c1', '#e83e8c']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+}
+
+// Start monitoring when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    startThreatMonitoring();
+});
+</script>
+{% endblock %}

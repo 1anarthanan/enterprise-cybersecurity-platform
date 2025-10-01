@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}Enhanced Dashboard - Web Traffic Analyzer{% endblock %}
+
+{% block content %}
+<h2><i class="fas fa-tachometer-alt"></i> Enhanced Security Dashboard</h2>
+
+<div class="row">
+    <div class="col-md-2">
+        <div class="card bg-primary text-white">
+            <div class="card-body text-center">
+                <h4>{{ total_traffic }}</h4>
+                <p>Total Traffic</p>
+                <i class="fas fa-globe"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card bg-warning text-white">
+            <div class="card-body text-center">
+                <h4>{{ suspicious_traffic }}</h4>
+                <p>Suspicious</p>
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card bg-danger text-white">
+            <div class="card-body text-center">
+                <h4>{{ total_alerts }}</h4>
+                <p>Alerts</p>
+                <i class="fas fa-shield-alt"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card bg-success text-white">
+            <div class="card-body text-center">
+                <h4>{{ connected_devices }}</h4>
+                <p>Devices</p>
+                <i class="fas fa-laptop"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card bg-info text-white">
+            <div class="card-body text-center">
+                <h4>{{ vpn_attacks }}</h4>
+                <p>VPN Attacks</p>
+                <i class="fas fa-user-secret"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card bg-dark text-white">
+            <div class="card-body text-center">
+                <h4>{{ blocked_ips }}</h4>
+                <p>Blocked IPs</p>
+                <i class="fas fa-ban"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-network-wired"></i> Network Actions</h5>
+            </div>
+            <div class="card-body">
+                <a href="{{ url_for('network_scan') }}" class="btn btn-primary w-100 mb-2">
+                    <i class="fas fa-search"></i> Scan Network
+                </a>
+                <a href="{{ url_for('threat_map') }}" class="btn btn-danger w-100 mb-2">
+                    <i class="fas fa-map-marked-alt"></i> Threat Map
+                </a>
+                <button onclick="startRealTimeScan()" class="btn btn-warning w-100">
+                    <i class="fas fa-radar"></i> Real-time Monitor
+                </button>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-line"></i> Live Threat Detection</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="threatChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-exclamation-circle"></i> Recent Threats</h5>
+            </div>
+            <div class="card-body">
+                <div id="threatFeed" class="threat-feed">
+                    <div class="alert alert-info">Real-time threat monitoring active...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function startRealTimeScan() {
+    document.getElementById('threatFeed').innerHTML = '<div class="alert alert-warning">Starting network scan...</div>';
+    
+    // Simulate real-time threats
+    setInterval(() => {
+        const threats = [
+            'Suspicious login attempt from 192.168.1.100',
+            'Port scan detected from external IP',
+            'VPN connection identified from China',
+            'Brute force attack blocked',
+            'Proxy server detected in traffic'
+        ];
+        
+        const threat = threats[Math.floor(Math.random() * threats.length)];
+        const alertDiv = document.createElement('div');
+        alertDiv.className = 'alert alert-danger alert-dismissible fade show';
+        alertDiv.innerHTML = `
+            <strong>THREAT DETECTED:</strong> ${threat}
+            <small class="float-end">${new Date().toLocaleTimeString()}</small>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        
+        document.getElementById('threatFeed').prepend(alertDiv);
+    }, 5000);
+}
+</script>
+{% endblock %}

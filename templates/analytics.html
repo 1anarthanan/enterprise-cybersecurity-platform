@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics - Web Traffic Analyzer{% endblock %}
+
+{% block content %}
+<h2><i class="fas fa-chart-line"></i> Traffic Analytics</h2>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5>Browser Distribution</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="browserChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5>Attack Types</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="attackChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5>Traffic Data Table</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>IP Address</th>
+                                <th>Page URL</th>
+                                <th>Timestamp</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for log in traffic_data[:20] %}
+                            <tr>
+                                <td>{{ log.ip_address }}</td>
+                                <td>{{ log.page_url }}</td>
+                                <td>{{ log.timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>
+                                    {% if log.is_suspicious %}
+                                        <span class="badge bg-danger">Suspicious</span>
+                                    {% else %}
+                                        <span class="badge bg-success">Normal</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

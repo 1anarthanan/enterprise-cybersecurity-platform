@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+
+{% block title %}Threat Map - Web Traffic Analyzer{% endblock %}
+
+{% block content %}
+<h2><i class="fas fa-map-marked-alt"></i> Global Threat Map</h2>
+
+<div class="row">
+    <div class="col-md-9">
+        <div class="card">
+            <div class="card-header">
+                <h5>Live Threat Locations</h5>
+                <div class="float-end">
+                    <button onclick="refreshMap()" class="btn btn-sm btn-primary">
+                        <i class="fas fa-sync"></i> Refresh
+                    </button>
+                    <button onclick="simulateAttack()" class="btn btn-sm btn-warning">
+                        <i class="fas fa-bolt"></i> Simulate Attack
+                    </button>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div id="threatMap" style="height: 500px;"></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-header">
+                <h5>Threat Analysis</h5>
+            </div>
+            <div class="card-body">
+                <div id="threatStats">
+                    <p><strong>Total Threats:</strong> {{ alerts|length }}</p>
+                    <p><strong>VPN Attacks:</strong> {{ alerts|selectattr('is_vpn')|list|length }}</p>
+                    <p><strong>Countries:</strong> {{ alerts|map(attribute='country')|unique|list|length }}</p>
+                </div>
+                
+                <hr>
+                
+                <h6>Top Attack Countries:</h6>
+                <div id="countryList">
+                    {% set countries = alerts|groupby('country') %}
+                    {% for country, group in countries %}
+                        <div class="d-flex justify-content-between">
+                            <span>{{ country or 'Unknown' }}</span>
+                            <span class="badge bg-danger">{{ group|list|length }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5>VPN Detection</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="vpnChart"></canvas>
+                <div class="mt-3">
+                    <small class="text-muted">
+                        Advanced algorithm detects VPN/Proxy usage with 
+                        <strong>{{ ((alerts|selectattr('is_vpn')|list|length / alerts|length * 100) if alerts|length > 0 else 0)|round(1) }}%</strong> 
+                        confidence
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5>Recent Threat Details</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>IP Address</th>
+                                <th>Location</th>
+                                <th>Attack Type</th>
+                                <th>VPN Status</th>
+                                <th>Confidence</th>
+                                <th>Time</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for alert in alerts[:10] %}
+                            <tr>
+                                <td>{{ alert.ip_address }}</td>
+                                <td>{{ alert.city }}, {{ alert.country }}</td>
+                                <td>{{ alert.attack_type }}</td>
+                                <td>
+                                    {% if alert.is_vpn %}
+                                        <span class="badge bg-warning">VPN Detected</span>
+                                    {% else %}
+                                        <span class="badge bg-success">Direct</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ alert.vpn_confidence }}%</td>
+                                <td>{{ alert.timestamp.strftime('%H:%M') }}</td>
+                                <td>
+                                    <button onclick="geolocateIP('{{ alert.ip_address }}')" class="btn btn-sm btn-info">
+                                        <i class="fas fa-crosshairs"></i> Track
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let map;
+let markers = [];
+
+function initMap() {
+    map = new google.maps.Map(document.getElementById('threatMap'), {
+        zoom: 2,
+        center: { lat: 20, lng: 0 },
+        styles: [
+            { elementType: 'geometry', stylers: [{ color: '#212121' }] },
+            { elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
+            { elementType: 'labels.text.fill', stylers: [{ color: '#757575' }] },
+            { elementType: 'labels.text.stroke', stylers: [{ color: '#212121' }] }
+        ]
+    });
+    
+    // Add threat markers
+    {% for alert in alerts %}
+        {% if alert.latitude and alert.longitude %}
+            addThreatMarker(
+                {{ alert.latitude }}, 
+                {{ alert.longitude }}, 
+                '{{ alert.ip_address }}',
+                '{{ alert.attack_type }}',
+                '{{ alert.city }}, {{ alert.country }}',
+                {{ alert.is_vpn|lower }},
+                {{ alert.vpn_confidence }}
+            );
+        {% endif %}
+    {% endfor %}
+}
+
+function addThreatMarker(lat, lng, ip, attackType, location, isVpn, confidence) {
+    const marker = new google.maps.Marker({
+        position: { lat: lat, lng: lng },
+        map: map,
+        icon: {
+            url: isVpn ? 'https://maps.google.com/mapfiles/ms/icons/orange-dot.png' : 'https://maps.google.com/mapfiles/ms/icons/red-dot.png',
+            scaledSize: new google.maps.Size(32, 32)
+        },
+        title: `${ip} - ${attackType}`
+    });
+    
+    const infoWindow = new google.maps.InfoWindow({
+        content: `
+            <div>
+                <h6>${ip}</h6>
+                <p><strong>Location:</strong> ${location}</p>
+                <p><strong>Attack:</strong> ${attackType}</p>
+                <p><strong>VPN:</strong> ${isVpn ? 'Detected' : 'No'}</p>
+                <p><strong>Confidence:</strong> ${confidence}%</p>
+            </div>
+        `
+    });
+    
+    marker.addListener('click', () => {
+        infoWindow.open(map, marker);
+    });
+    
+    markers.push(marker);
+}
+
+function simulateAttack() {
+    const randomLat = (Math.random() - 0.5) * 180;
+    const randomLng = (Math.random() - 0.5) * 360;
+    const randomIP = `${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*255)}`;
+    
+    fetch('/api/geolocate-threat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ip: randomIP })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.location && data.location.lat && data.location.lon) {
+            addThreatMarker(
+                data.location.lat,
+                data.location.lon,
+                randomIP,
+                'Simulated Attack',
+                `${data.location.city}, ${data.location.country}`,
+                data.vpn_analysis.is_vpn,
+                data.vpn_analysis.confidence
+            );
+        }
+    });
+}
+
+function geolocateIP(ip) {
+    fetch('/api/geolocate-threat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ip: ip })
+    })
+    .then(response => response.json())
+    .then(data => {
+        alert(`IP ${ip} located at: ${data.location.city}, ${data.location.country}`);
+    });
+}
+
+// VPN Detection Chart
+const vpnCtx = document.getElementById('vpnChart');
+if (vpnCtx) {
+    new Chart(vpnCtx, {
+        type: 'pie',
+        data: {
+            labels: ['VPN/Proxy', 'Direct'],
+            datasets: [{
+                data: [{{ alerts|selectattr('is_vpn')|list|length }}, {{ alerts|rejectattr('is_vpn')|list|length }}],
+                backgroundColor: ['#ffc107', '#28a745']
+            }]
+        }
+    });
+}
+</script>
+
+<script async defer src="https://maps.googleapis.com/maps/api/js?key=YOUR_API_KEY&callback=initMap"></script>
+{% endblock %}

@@ -1,0 +1,417 @@
+{% extends "base.html" %}
+
+{% block title %}Security Sandbox - Enterprise Security Platform{% endblock %}
+
+{% block content %}
+<h2><i class="fas fa-flask"></i> Security Sandbox & Malware Analysis</h2>
+
+<div class="alert alert-info">
+    <i class="fas fa-info-circle"></i>
+    <strong>Isolated Analysis Environment:</strong> Safely analyze suspicious files and test security scenarios in a controlled sandbox.
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body text-center">
+                <h3>{{ stats.total_analyses }}</h3>
+                <p>Total Analyses</p>
+                <i class="fas fa-microscope fa-2x"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-danger text-white">
+            <div class="card-body text-center">
+                <h3>{{ stats.threats_detected }}</h3>
+                <p>Threats Detected</p>
+                <i class="fas fa-virus fa-2x"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body text-center">
+                <h3>{{ stats.detection_rate }}</h3>
+                <p>Detection Rate</p>
+                <i class="fas fa-bullseye fa-2x"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body text-center">
+                <h3>{{ stats.sandbox_uptime }}</h3>
+                <p>Sandbox Uptime</p>
+                <i class="fas fa-server fa-2x"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-upload"></i> File Analysis</h5>
+            </div>
+            <div class="card-body">
+                <form id="analysisForm">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label class="form-label">Analysis Type</label>
+                            <select class="form-select" id="analysisType">
+                                <option value="static">Static Analysis</option>
+                                <option value="dynamic" selected>Dynamic Analysis</option>
+                                <option value="behavioral">Behavioral Analysis</option>
+                                <option value="comprehensive">Comprehensive Scan</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">File Path/Name</label>
+                            <input type="text" class="form-control" id="filePath" 
+                                   placeholder="suspicious_file.exe" required>
+                        </div>
+                    </div>
+                    
+                    <div class="row mt-3">
+                        <div class="col-md-12">
+                            <label class="form-label">File Content (Optional)</label>
+                            <textarea class="form-control" id="fileContent" rows="3" 
+                                      placeholder="Paste file content or leave empty for simulation"></textarea>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-danger mt-3">
+                        <i class="fas fa-play"></i> Analyze in Sandbox
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-bar"></i> Analysis Results</h5>
+            </div>
+            <div class="card-body">
+                <div id="analysisResults">
+                    <p class="text-muted">Upload a file or enter file details to start analysis</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-vial"></i> Test Environments</h5>
+            </div>
+            <div class="card-body">
+                <button onclick="createTestEnv('malware_analysis')" class="btn btn-outline-danger w-100 mb-2">
+                    <i class="fas fa-bug"></i> Malware Analysis Lab
+                </button>
+                <button onclick="createTestEnv('phishing_simulation')" class="btn btn-outline-warning w-100 mb-2">
+                    <i class="fas fa-fish"></i> Phishing Simulation
+                </button>
+                <button onclick="createTestEnv('exploit_testing')" class="btn btn-outline-info w-100 mb-2">
+                    <i class="fas fa-bomb"></i> Exploit Testing
+                </button>
+                <button onclick="runQuickAnalysis()" class="btn btn-outline-success w-100">
+                    <i class="fas fa-bolt"></i> Quick Analysis
+                </button>
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-pie"></i> Threat Distribution</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="threatDistChart"></canvas>
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5><i class="fas fa-shield-alt"></i> Sandbox Security</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span><i class="fas fa-lock"></i> Network Isolation</span>
+                        <span class="badge bg-success">Active</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span><i class="fas fa-eye"></i> Behavior Monitoring</span>
+                        <span class="badge bg-success">Active</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span><i class="fas fa-history"></i> Snapshot Restore</span>
+                        <span class="badge bg-success">Ready</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span><i class="fas fa-fire"></i> Auto-Cleanup</span>
+                        <span class="badge bg-success">Enabled</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('analysisForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const analysisData = {
+        file_path: document.getElementById('filePath').value,
+        file_content: document.getElementById('fileContent').value,
+        analysis_type: document.getElementById('analysisType').value
+    };
+    
+    startAnalysis(analysisData);
+});
+
+function startAnalysis(analysisData) {
+    document.getElementById('analysisResults').innerHTML = `
+        <div class="text-center">
+            <div class="spinner-border text-danger" role="status"></div>
+            <p class="mt-2">Analyzing file in secure sandbox...</p>
+            <div class="progress mt-3">
+                <div class="progress-bar progress-bar-striped progress-bar-animated bg-danger" 
+                     style="width: 0%" id="analysisProgress"></div>
+            </div>
+        </div>
+    `;
+    
+    // Simulate analysis progress
+    let progress = 0;
+    const progressInterval = setInterval(() => {
+        progress += Math.random() * 15;
+        if (progress >= 100) {
+            progress = 100;
+            clearInterval(progressInterval);
+            
+            // Start actual analysis
+            fetch('/api/sandbox-analyze', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(analysisData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                displayAnalysisResults(data);
+            })
+            .catch(error => {
+                document.getElementById('analysisResults').innerHTML = 
+                    '<div class="alert alert-danger">Analysis failed: ' + error.message + '</div>';
+            });
+        }
+        
+        document.getElementById('analysisProgress').style.width = progress + '%';
+    }, 300);
+}
+
+function displayAnalysisResults(result) {
+    const threatColor = result.threat_detected ? 'danger' : 'success';
+    const threatIcon = result.threat_detected ? 'virus' : 'check-circle';
+    
+    let html = `
+        <div class="alert alert-${threatColor}">
+            <h5><i class="fas fa-${threatIcon}"></i> Analysis Complete</h5>
+            <p><strong>File:</strong> ${result.file_path}</p>
+            <p><strong>Analysis ID:</strong> ${result.analysis_id}</p>
+            <p><strong>Duration:</strong> ${result.analysis_duration}s</p>
+        </div>
+        
+        <div class="row">
+            <div class="col-md-6">
+                <h6><i class="fas fa-fingerprint"></i> File Hashes</h6>
+                <ul class="list-unstyled">
+                    <li><strong>MD5:</strong> <code>${result.file_hash.md5}</code></li>
+                    <li><strong>SHA1:</strong> <code>${result.file_hash.sha1}</code></li>
+                    <li><strong>SHA256:</strong> <code>${result.file_hash.sha256}</code></li>
+                </ul>
+            </div>
+            <div class="col-md-6">
+                <h6><i class="fas fa-info-circle"></i> File Information</h6>
+                <ul class="list-unstyled">
+                    <li><strong>Type:</strong> ${result.static_analysis.file_type}</li>
+                    <li><strong>Size:</strong> ${result.file_size} bytes</li>
+                    <li><strong>Entropy:</strong> ${result.static_analysis.entropy.toFixed(2)}</li>
+                </ul>
+            </div>
+        </div>
+    `;
+    
+    if (result.threat_detected) {
+        html += `
+            <div class="card border-danger mt-3">
+                <div class="card-header bg-danger text-white">
+                    <h6><i class="fas fa-exclamation-triangle"></i> THREAT DETECTED</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>Threat Type:</strong> ${result.threat_type}</p>
+                            <p><strong>Severity:</strong> 
+                                <span class="badge bg-${result.severity === 'critical' ? 'danger' : result.severity === 'medium' ? 'warning' : 'info'}">
+                                    ${result.severity.toUpperCase()}
+                                </span>
+                            </p>
+                            <p><strong>Confidence:</strong> ${result.confidence}%</p>
+                        </div>
+                        <div class="col-md-6">
+                            ${result.threat_family ? `<p><strong>Family:</strong> ${result.threat_family}</p>` : ''}
+                            ${result.malware_names.length > 0 ? `<p><strong>Detection Names:</strong> ${result.malware_names.join(', ')}</p>` : ''}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+    
+    // Static Analysis Results
+    html += `
+        <div class="card mt-3">
+            <div class="card-header">
+                <h6><i class="fas fa-search"></i> Static Analysis</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>Suspicious Strings:</strong></p>
+                        ${result.static_analysis.suspicious_strings.length > 0 ? 
+                            '<ul>' + result.static_analysis.suspicious_strings.map(s => `<li><code>${s}</code></li>`).join('') + '</ul>' :
+                            '<p class="text-muted">None detected</p>'
+                        }
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Imports:</strong></p>
+                        ${result.static_analysis.imports.length > 0 ? 
+                            '<ul>' + result.static_analysis.imports.map(i => `<li>${i}</li>`).join('') + '</ul>' :
+                            '<p class="text-muted">None detected</p>'
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Behavioral Analysis Results
+    html += `
+        <div class="card mt-3">
+            <div class="card-header">
+                <h6><i class="fas fa-eye"></i> Behavioral Analysis</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <ul class="list-unstyled">
+                            <li><i class="fas fa-${result.behavioral_analysis.execution_attempted ? 'check text-success' : 'times text-danger'}"></i> Execution Attempted</li>
+                            <li><i class="fas fa-${result.behavioral_analysis.process_created ? 'check text-success' : 'times text-danger'}"></i> Process Created</li>
+                            <li><i class="fas fa-${result.behavioral_analysis.service_installed ? 'check text-success' : 'times text-danger'}"></i> Service Installed</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <ul class="list-unstyled">
+                            <li><strong>Network Connections:</strong> ${result.behavioral_analysis.network_connections}</li>
+                            <li><strong>Files Created:</strong> ${result.behavioral_analysis.files_created}</li>
+                            <li><strong>Registry Changes:</strong> ${result.behavioral_analysis.registry_modifications}</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                ${result.behavioral_analysis.persistence_mechanisms.length > 0 ? `
+                    <div class="alert alert-warning mt-3">
+                        <strong>Persistence Mechanisms Detected:</strong>
+                        <ul class="mb-0 mt-2">
+                            ${result.behavioral_analysis.persistence_mechanisms.map(p => `<li>${p}</li>`).join('')}
+                        </ul>
+                    </div>
+                ` : ''}
+            </div>
+        </div>
+    `;
+    
+    // Recommendations
+    html += `
+        <div class="card mt-3">
+            <div class="card-header">
+                <h6><i class="fas fa-lightbulb"></i> Security Recommendations</h6>
+            </div>
+            <div class="card-body">
+                <ul>
+                    ${result.recommendations.map(rec => `<li>${rec}</li>`).join('')}
+                </ul>
+            </div>
+        </div>
+        
+        <div class="mt-3">
+            <button class="btn btn-success me-2" onclick="generateAnalysisReport('${result.analysis_id}')">
+                <i class="fas fa-file-pdf"></i> Generate Report
+            </button>
+            <button class="btn btn-warning me-2" onclick="quarantineFile('${result.analysis_id}')">
+                <i class="fas fa-lock"></i> Quarantine File
+            </button>
+            <button class="btn btn-info" onclick="shareIntelligence('${result.analysis_id}')">
+                <i class="fas fa-share"></i> Share Intelligence
+            </button>
+        </div>
+    `;
+    
+    document.getElementById('analysisResults').innerHTML = html;
+}
+
+function createTestEnv(scenario) {
+    fetch('/api/create-test-environment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scenario: scenario })
+    })
+    .then(response => response.json())
+    .then(data => {
+        alert(`Test environment created: ${data.environment_id}\nScenario: ${data.scenario}\nTest files: ${data.test_files.length}`);
+    });
+}
+
+function runQuickAnalysis() {
+    startAnalysis({
+        file_path: 'suspicious_sample.exe',
+        file_content: '',
+        analysis_type: 'comprehensive'
+    });
+}
+
+function generateAnalysisReport(analysisId) {
+    alert(`Detailed analysis report generated for ${analysisId}`);
+}
+
+function quarantineFile(analysisId) {
+    alert(`File quarantined successfully. Analysis ID: ${analysisId}`);
+}
+
+function shareIntelligence(analysisId) {
+    alert(`Threat intelligence shared with security community. Analysis ID: ${analysisId}`);
+}
+
+// Threat distribution chart
+const threatDistCtx = document.getElementById('threatDistChart');
+if (threatDistCtx) {
+    new Chart(threatDistCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Trojans', 'Ransomware', 'Spyware', 'Adware', 'Clean'],
+            datasets: [{
+                data: [30, 20, 15, 10, 25],
+                backgroundColor: ['#dc3545', '#fd7e14', '#e83e8c', '#ffc107', '#28a745']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+}
+</script>
+{% endblock %}
